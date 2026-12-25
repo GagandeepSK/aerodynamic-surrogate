@@ -30,7 +30,7 @@ h1{font-size:1.1rem;color:#6ab4f5;letter-spacing:.06em;margin-bottom:2px}
 .canvas-probe-row{display:grid;grid-template-columns:1fr 420px;gap:10px;margin-bottom:10px}
 /* CANVAS */
 #canvasWrap{position:relative;border:1px solid #1e2a3a;border-radius:8px;overflow:hidden;background:#080c14}
-#flowCanvas{width:100%;height:300px;display:block;background:#080c14}
+#flowCanvas{max-width:100%;width:100%;height:300px;display:block;background:#080c14}
 #canvasLegend{position:absolute;bottom:8px;right:10px;display:flex;align-items:center;gap:6px;font-size:.62rem;color:#5a6a82}
 #legendBar{width:90px;height:7px;border-radius:4px;background:linear-gradient(to right,#e83020,#e87020,#e8c040,#40c870,#20a0f0,#1040c0)}
 .canvaslabel{position:absolute;top:8px;left:12px;font-size:.68rem;color:#3a5070;letter-spacing:.05em;text-transform:uppercase}
@@ -431,10 +431,18 @@ let prevProbeVals=Array(10).fill(null);
 let probeUpdateTimer=null;
 let stallAlpha=13.5;
 
-function resize(){const DPR=window.devicePixelRatio||1;W=canvas.offsetWidth||800;H=300;canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);canvas.style.width=W+"px";canvas.style.height=H+"px";ctx.setTransform(DPR,0,0,DPR,0,0);}
+function resize(){
+  // Let CSS size the canvas. Only the backing bitmap uses device pixels.
+  const dpr=window.devicePixelRatio||1;
+  W=canvas.clientWidth; H=canvas.clientHeight;
+  canvas.width=Math.round(W*dpr); canvas.height=Math.round(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
 
 function setDerived(m,p,t,alpha,Re,Cl){
-  chord=Math.min(W*0.52,H*0.9); xLE=W*0.48-chord*0.5; yMid=H*0.5-0.5*chord*Math.sin(alpha*PI/180);
+  chord=Math.min(W*0.52,H*0.9);
+  xLE=(W-chord*Math.cos(alpha*PI/180))/2;
+  yMid=(H-chord*Math.sin(alpha*PI/180))/2;
   const ar=alpha*PI/180; alphaRad=ar;
   xTE=xLE+chord*Math.cos(ar); yTE=yMid+chord*Math.sin(ar);
   xVortex=xLE+chord*0.25*Math.cos(ar); yVortex=yMid+chord*0.25*Math.sin(ar);
@@ -1356,7 +1364,24 @@ document.getElementById('sweepSpeed').addEventListener('input', function() {
   }
 })();
 
-window.addEventListener('resize',()=>{resize();update();});
+let layoutFrame=0;
+function syncLayout(){
+  cancelAnimationFrame(layoutFrame);
+  layoutFrame=requestAnimationFrame(()=>{
+    if(canvas.clientWidth && (W!==canvas.clientWidth || H!==canvas.clientHeight || canvas.width!==Math.round(canvas.clientWidth*(window.devicePixelRatio||1)))){
+      resize(); initParticles(); update();
+    }
+    document.querySelectorAll('.cp .js-plotly-plot').forEach(plot=>{
+      if(plot.clientWidth && plot.layout && Math.abs(plot.clientWidth-(plot.querySelector("svg.main-svg")?.clientWidth||0))>1){
+        Plotly.relayout(plot,{width:plot.clientWidth});
+      }
+    });
+  });
+}
+window.addEventListener('resize',syncLayout);
+const panelObserver=new ResizeObserver(syncLayout);
+panelObserver.observe(canvas);
+document.querySelectorAll('.cp').forEach(panel=>panelObserver.observe(panel));
 resize();
 initParticles();
 update();
