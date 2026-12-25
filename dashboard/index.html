@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NACA 4-Digit Aerodynamic Surrogate — PINN-MLP</title>
 <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
 <style>
@@ -125,37 +126,55 @@ body.light #themeBtn:hover{background:#d0e4f0}
 body.light #nn-active{background:#e8f8ee!important;border-left-color:#40b060!important;color:#208840!important}
 body.light #valTbody tr{border-color:#d8e4f0!important}
 body.light #valTbody td:first-child{color:#1a2a3a!important}
+body{--muted:#a4b6cf;--accent:#80c5ff}
+body.light{--muted:#41566f;--accent:#165caa}
+.sub,.ct,.cn,.mb .lbl,.mb .unit,.sweep-info,.speed-group,#probeTicker,#probeHeader .ct,#probeTable thead th,.sg label,#probePanel>div[style*="line-height"],.cp>div[style*="font-size"],.main-grid+div>div:first-child{color:var(--muted)!important;font-size:.72rem!important;line-height:1.45}
+#lnaca,.sweep-info b{color:var(--accent)!important}
+.control-col{gap:10px}.control-col,.left-col,.right-col,.cp,#probePanel{min-width:0}
+#probePanel,.cp:has(#valTable){overflow-x:auto}
+#resetBtn{background:transparent;color:var(--accent);border:1px solid #6084a9;border-radius:6px;padding:7px 12px;cursor:pointer}
+#resetBtn:hover{border-color:currentColor}
+input:disabled{opacity:.45}input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.sg input[type=range]{height:16px;width:100%}
+body .canvaslabel,body #canvasLegend,body.light .canvaslabel,body.light #canvasLegend{color:white;background:rgba(8,16,32,.84);border-radius:4px;padding:4px 6px;max-width:96%;font-size:.66rem}
+#legendBar{flex-shrink:1}#valTable td,#valTable th{color:var(--muted)!important}
+body.light #valTable td,body.light #probeTable tbody td,body.light #probeTable td span:not(.pdot){color:#243e59!important}
+body.light .mb.hi .val{color:#106533}body.light .mb.mid .val{color:#984707}
+#dragNote{border-left:3px solid #d79534;padding-left:8px}
+@media(max-width:1250px){.main-grid{grid-template-columns:280px minmax(0,1fr)}.right-col{grid-column:1/-1}}
+@media(max-width:780px){body{padding:10px}.main-grid,.cr2,.cr3,.main-grid+div>div[style*="display:grid"]{grid-template-columns:minmax(0,1fr)!important}.sliders{gap:14px}.sg{min-width:135px}.sg input[type=range]{height:24px}.control-col{gap:12px}#canvasLegend{right:5px}.canvaslabel{left:5px}#probeTable th,#probeTable tbody td{padding:5px 3px}.mb{min-width:90px}}
 </style>
 </head>
 <body>
 <div class="main-grid">
 <div class="control-col">
 <div style="display:flex;justify-content:space-between;align-items:center"><h1>NACA 4-Digit Aerodynamic Surrogate</h1><button id="themeBtn" onclick="setTheme(!isLight)">&#9728; Day</button></div>
-<p class="sub">Physics-Informed Neural Network — Interactive Flow Visualisation &nbsp;|&nbsp; Pressure heatmap · particle animation · live probe telemetry</p>
+<p class="sub">Neural network surrogate — Interactive Flow Visualisation &nbsp;|&nbsp; Pressure heatmap · particle animation · simulated probes</p>
 <div id="nn-status" class="warn">
   <b>Analytical fallback active</b> — Cl/Cd/L/D are from thin airfoil theory + empirical drag model.
   Run <code style="background:#2a1a08;padding:1px 5px;border-radius:3px">python -m src.export_weights --embed dashboard/index.html</code>
   after training to activate NN inference.
 </div>
 <div id="nn-active" style="display:none;font-size:.7rem;color:#50d880;background:#0a1a0a;border-left:3px solid #40b060;padding:5px 11px;margin-bottom:12px;border-radius:2px">
-  <b id="nn-active-title">Experimental NN weights active</b> <span id="nn-active-detail">— the embedded weights may be from the rejected global-thickness experiment. Do not release until an externally selected baseline checkpoint is exported.</span> Flow field / Cp / probes remain analytical illustration.
+  <b id="nn-active-title">Experimental NN weights active</b> <span id="nn-active-detail">— the embedded weights may be from the rejected global-thickness experiment. Do not release until an externally selected baseline checkpoint is exported.</span> Flow, pressure and boundary layers are illustrative.
 </div>
 
 <div class="sliders">
-  <div class="sg"><label>Max Camber &nbsp;<b id="lnaca" style="color:#6ab4f5">NACA 2412</b></label><input type="range" id="sm" min="0" max="9" value="2" step="1" oninput="update()"><div class="v">m = <span id="vm">2</span>%</div></div>
-  <div class="sg"><label>Camber Position</label><input type="range" id="sp" min="1" max="9" value="4" step="1" oninput="update()"><div class="v">p = <span id="vp">40</span>% chord</div></div>
-  <div class="sg"><label>Max Thickness</label><input type="range" id="st" min="6" max="24" value="12" step="1" oninput="update()"><div class="v">t = <span id="vt">12</span>%</div></div>
-  <div class="sg"><label>Angle of Attack &alpha;</label><input type="range" id="sa" min="-10" max="20" value="5" step="0.01" oninput="update()"><div class="v">&alpha; = <span id="va">5.0</span>&deg;</div></div>
-  <div class="sg"><label>Reynolds Number &rarr; <span style="color:#6ab4f5">animation speed</span></label><input type="range" id="sr" min="1" max="10" value="3" step="0.5" oninput="update()"><div class="v">Re = <span id="vr">3.0</span> &times; 10⁵</div></div>
+  <div class="sg"><label for="sm">Max Camber &nbsp;<b id="lnaca" style="color:#6ab4f5">NACA 2412</b></label><input type="range" id="sm" min="0" max="9" value="2" step="1" oninput="if(sweepActive)toggleSweep();else update()"><div class="v">m = <span id="vm">2</span>%</div></div>
+  <div class="sg"><label for="sp">Camber Position</label><input type="range" id="sp" min="1" max="9" value="4" step="1" oninput="if(sweepActive)toggleSweep();else update()"><div class="v">p = 40% chord</div></div>
+  <div class="sg"><label for="st">Max Thickness</label><input type="range" id="st" min="6" max="24" value="12" step="1" oninput="if(sweepActive)toggleSweep();else update()"><div class="v">t = <span id="vt">12</span>%</div></div>
+  <div class="sg"><label for="sa">Angle of Attack &alpha;</label><input type="range" id="sa" min="-10" max="20" value="5" step="0.01" oninput="if(sweepActive)toggleSweep();else update()"><div class="v">&alpha; = <span id="va">5.0</span>&deg;</div></div>
+  <div class="sg"><label for="sr">Reynolds number</label><input type="range" id="sr" min="1" max="10" value="3" step="0.5" oninput="if(sweepActive)toggleSweep();else update()"><div class="v">Re = <span id="vr">3.0</span> &times; 10⁵</div></div>
 </div>
 
 
 <div class="sweep-bar">
   <button id="sweepBtn" onclick="toggleSweep()">&#9654; Sweep &alpha;</button>
   <div id="sweepProgress"><div id="sweepFill"></div></div>
-  <div class="sweep-info">Sweeping &alpha; from <b>-10°</b> to <b>20°</b> and back</div>
+  <button id="resetBtn" onclick="resetDashboard()">Reset</button>
+  <div class="sweep-info">−10° to 20° and back. Pressure and design plots refresh when stopped.</div>
   <div class="speed-group">
-    Speed <input type="range" id="sweepSpeed" min="1" max="5" value="3" step="1">
+    <label for="sweepSpeed">Sweep speed</label> <input type="range" id="sweepSpeed" min="1" max="5" value="3" step="1">
     <span id="sweepSpeedLabel">3×</span>
   </div>
   <div class="sweep-info" id="sweepAlphaLive" style="min-width:60px"></div>
@@ -166,9 +185,9 @@ body.light #valTbody td:first-child{color:#1a2a3a!important}
   <div class="mb hi"><div class="lbl">Cl</div><div class="val" id="mcl">—</div><div class="unit">lift coeff</div></div>
   <div class="mb"><div class="lbl">Cd</div><div class="val" id="mcd">—</div><div class="unit">drag coeff</div></div>
   <div class="mb mid"><div class="lbl">L / D</div><div class="val" id="mld">—</div><div class="unit">efficiency</div></div>
-  <div class="mb"><div class="lbl">Max L/D</div><div class="val" id="mmld">—</div><div class="unit">@ opt &alpha;</div></div>
-  <div class="mb warn"><div class="lbl">Stall &alpha;</div><div class="val" id="mst">—</div><div class="unit">degrees</div></div>
-  <div class="mb"><div class="lbl">Cl&nbsp;max</div><div class="val" id="mclmax">—</div><div class="unit">pre-stall</div></div>
+  <div class="mb"><div class="lbl">Max L/D</div><div class="val" id="mmld">—</div><div class="unit">at peak</div></div>
+  <div class="mb warn"><div class="lbl">Stall &alpha;</div><div class="val" id="mst">—</div><div class="unit">estimated</div></div>
+  <div class="mb"><div class="lbl">Cl&nbsp;max</div><div class="val" id="mclmax">—</div><div class="unit">sweep peak</div></div>
   <div class="mb"><div class="lbl">NACA</div><div class="val" id="mnaca" style="font-size:.95rem">—</div><div class="unit">designation</div></div>
 </div>
 
@@ -187,7 +206,7 @@ body.light #valTbody td:first-child{color:#1a2a3a!important}
   <!-- PROBE TABLE -->
   <div id="probePanel">
     <div id="probeHeader">
-      <span class="ct">Live Flow Probes — 10 Points</span>
+      <span class="ct">Simulated probes — 10 Points</span>
       <div id="probeTicker"><div id="pulseDot"></div><span id="probeHz">updating…</span></div>
     </div>
     <table id="probeTable">
@@ -205,14 +224,14 @@ body.light #valTbody td:first-child{color:#1a2a3a!important}
       <tbody id="probeTbody"></tbody>
     </table>
     <div style="margin-top:8px;font-size:.61rem;color:#2a3a52;line-height:1.6">
-      Numbered dots on canvas = probe positions · Cp = 1−(|V|/V∞)² · Analytical illustration — single-vortex flow model<br>
+      Force arrows use separate scales and are capped for display · Cp = 1−(|V|/V∞)² · Analytical illustration — single-vortex flow model<br>
       <span style="color:#e85040">●</span> High pressure &nbsp;
       <span style="color:#20a0f0">●</span> Low pressure (suction) &nbsp;
       <span style="color:#50d880">↑</span>=faster <span style="color:#e85040">↓</span>=slower
     </div>
     <div id="miniAirfoilWrap">
       <div class="ct" style="margin-bottom:3px;margin-top:8px;border-top:1px solid #1a2535;padding-top:8px">Probe positions on airfoil</div>
-      <svg id="miniAirfoil" style="width:100%;display:block" viewBox="-0.5 -0.22 1.9 0.44" preserveAspectRatio="xMidYMid meet"></svg>
+      <svg id="miniAirfoil" style="width:100%;display:block" viewBox="-0.5 -0.37 1.9 0.74" preserveAspectRatio="xMidYMid meet"></svg>
     </div>
   </div>
 </div>
@@ -223,15 +242,15 @@ body.light #valTbody td:first-child{color:#1a2a3a!important}
   <div class="cp"><div class="ct">Drag Polar — Cl vs Cd</div><div id="c3"></div><div class="cn">Tangent from origin = max L/D &nbsp;|&nbsp; Star = current point</div></div>
 </div>
 <div class="chart-row cr2">
-  <div class="cp"><div class="ct">L/D vs &alpha; — Aerodynamic Efficiency</div><div id="c4"></div><div class="cn">Peak L/D = optimal cruise angle</div></div>
-  <div class="cp"><div class="ct">Cp Distribution — Pressure Coefficient along Chord</div><div id="c5"></div><div class="cn">Upper surface (suction) blue &nbsp;|&nbsp; Lower surface (pressure) orange &nbsp;|&nbsp; Area between = net lift</div></div>
+  <div class="cp"><div class="ct">L/D vs &alpha; — Aerodynamic Efficiency</div><div id="c4"></div><div class="cn">Diamond = highest predicted section L/D in this sweep</div></div>
+  <div class="cp"><div class="ct">Cp Distribution — Pressure Coefficient along Chord</div><div id="c5"></div><div class="cn">Blue = upper surface · Orange = lower surface · Illustrative pressure profile</div></div>
 </div>
 
 <div class="chart-row" style="grid-template-columns:1fr;margin-bottom:10px">
   <div class="cp">
     <div class="ct">Design Space Heatmap — L/D across NACA Geometry</div>
     <div id="c6"></div>
-    <div class="cn">Each cell = L/D for that (thickness, camber) combo at the current &alpha; and Re &nbsp;|&nbsp; White cross = current airfoil &nbsp;|&nbsp; Drag &alpha; or Re sliders to see the optimal geometry shift</div>
+    <div class="cn">White cross = selected section. For symmetric sections the map uses 40% chord for cambered alternatives. Colours rescale with the range of L/D.</div>
   </div>
 </div>
 </div>
@@ -262,6 +281,7 @@ body.light #valTbody td:first-child{color:#1a2a3a!important}
     <div class="cp">
       <div class="ct">NACA 0012 &#8212; Cd vs &alpha;</div>
       <div id="val_0012_cd"></div>
+      <div class="cn" id="dragNote"></div>
     </div>
   </div>
   <div class="cp" style="margin-bottom:10px">
@@ -320,6 +340,7 @@ function nnForward(m_pct, p_int, t_pct, alpha_deg, Re_val) {
 // computeAero: single entry point for Cl/Cd/L/D.
 // Routes to NN when weights are loaded, analytical otherwise.
 function computeAero(alpha_deg, m_pct, p_int, t_pct, Re_val) {
+  if (m_pct === 0) p_int = 0; // Match the NACA 00xx reference input.
   if (MODEL_WEIGHTS) return nnForward(m_pct, p_int, t_pct, alpha_deg, Re_val);
   const cl = clCalc_analytical(alpha_deg, m_pct, p_int, t_pct);
   const cd = cdCalc_analytical(alpha_deg, t_pct, Re_val / 1e5, cl);
@@ -330,7 +351,7 @@ function computeAero(alpha_deg, m_pct, p_int, t_pct, Re_val) {
 const PCOL = ['#f05050','#f09030','#e0d020','#60d840','#20d8a0',
               '#30b0f8','#a060f8','#e840c0','#80f080','#e8e8e8'];
 const PNAMES = [
-  'Far upstream','Stagnation (LE)','Upper  x/c=0.10','Upper  x/c=0.30',
+  'Far upstream','Ahead of LE','Upper  x/c=0.10','Upper  x/c=0.30',
   'Upper  x/c=0.55','Upper  x/c=0.80','Trailing edge','Lower  x/c=0.25',
   'Lower  x/c=0.60','Wake (downstream)'
 ];
@@ -413,10 +434,10 @@ let stallAlpha=13.5;
 function resize(){const DPR=window.devicePixelRatio||1;W=canvas.offsetWidth||800;H=300;canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);canvas.style.width=W+"px";canvas.style.height=H+"px";ctx.setTransform(DPR,0,0,DPR,0,0);}
 
 function setDerived(m,p,t,alpha,Re,Cl){
-  chord=W*0.52; xLE=W*0.22; yMid=H*0.5;
+  chord=Math.min(W*0.52,H*0.9); xLE=W*0.48-chord*0.5; yMid=H*0.5-0.5*chord*Math.sin(alpha*PI/180);
   const ar=alpha*PI/180; alphaRad=ar;
-  xTE=xLE+chord*Math.cos(ar); yTE=yMid-chord*Math.sin(ar);
-  xVortex=xLE+chord*0.25*Math.cos(ar); yVortex=yMid-chord*0.25*Math.sin(ar);
+  xTE=xLE+chord*Math.cos(ar); yTE=yMid+chord*Math.sin(ar);
+  xVortex=xLE+chord*0.25*Math.cos(ar); yVortex=yMid+chord*0.25*Math.sin(ar);
   curCl=Cl; curVinf=1.5+Re*0.28; gamma=0.5*Cl*curVinf*chord; // Kutta-Joukowski: Γ = ½·Cl·V∞·c
   stallAlpha=stallAngle(m);
   const _nc = nacaCoords(m,p,t,60); curUpper=_nc.upper; curLower=_nc.lower;
@@ -434,7 +455,7 @@ function buildNacoPoly(m,p,t,alpha){
   const ar=alpha*PI/180,ca=Math.cos(ar),sa=Math.sin(ar);
   function tc(nx,ny){
     const px=nx*chord,py=-ny*chord;
-    return{x:xLE+px*ca-py*sa, y:yMid-(px*sa+py*ca)};
+    return{x:xLE+px*ca-py*sa, y:yMid+(px*sa+py*ca)};
   }
   const poly=[];
   upper.forEach(pt=>poly.push(tc(pt.x,pt.y)));
@@ -453,31 +474,35 @@ function pointInPoly(px,py){
 }
 
 // ─── PROBE POINTS ─────────────────────────────────────────────────────────────
-// 10 points: 1 upstream, 1 stagnation, 4 upper surface, 2 lower surface, 1 TE, 1 wake
+// 10 points: 1 upstream, 1 leading-edge sample, 4 upper surface, 2 lower surface, 1 TE, 1 wake
 
 function buildProbePoints(m,p,t,alpha){
   const _k=`${m},${p},${t}`;const{upper,lower}=(_cachedNC&&_cachedNCKey===_k)?_cachedNC:nacaCoords(m,p,t,80);
   const ar=alpha*PI/180,ca=Math.cos(ar),sa=Math.sin(ar);
 
   function surfPt(norm_pts, xc, offsetFrac, flip){
-    // Find nearest point on normalised surface at chord fraction xc
-    const idx=Math.min(Math.round(xc*(norm_pts.length-1)),norm_pts.length-1);
-    const pt=norm_pts[idx];
+    // Interpolate by chord coordinate on the cosine-spaced surface.
+    const j=norm_pts.findIndex(pt=>pt.x>=xc);
+    const left=norm_pts[j-1], right=norm_pts[j];
+    const pt={x:xc,y:left.y+(right.y-left.y)*(xc-left.x)/(right.x-left.x)};
+
+
     const px=pt.x*chord, py=-pt.y*chord;
     // Normal offset (rough: perpendicular to chord for thin airfoil)
-    const ox= offsetFrac*chord*(flip? sa : -sa);
+    const ox= offsetFrac*chord*(flip? -sa : sa);
     const oy= offsetFrac*chord*(flip? ca : -ca);
     return{
       x: xLE+px*ca-py*sa + ox,
-      y: yMid-(px*sa+py*ca) + oy
+      y: yMid+(px*sa+py*ca) + oy
     };
   }
 
   probePoints=[
     // 0: far upstream
     {x:xLE-chord*0.38, y:yMid, xc:-0.38},
-    // 1: stagnation (just off LE)
-    {x:xLE+chord*0.02*ca - (-chord*0.005)*sa, y:yMid-(chord*0.02*sa+(-chord*0.005)*ca), xc:0.02},
+    // Just upstream of the nose
+    {x:xLE-chord*0.04, y:yMid, xc:-0.04},
+
     // 2-5: upper surface
     surfPt(upper, 0.10, 0.055, false),
     surfPt(upper, 0.30, 0.055, false),
@@ -489,7 +514,7 @@ function buildProbePoints(m,p,t,alpha){
     surfPt(lower, 0.25, 0.055, true),
     surfPt(lower, 0.60, 0.045, true),
     // 9: wake
-    {x:xTE+chord*0.28*ca, y:yTE-chord*0.28*sa, xc:1.28}
+    {x:xTE+chord*0.28*ca, y:yTE+chord*0.28*sa, xc:1.28}
   ];
   // Attach names and colours
   probePoints.forEach((pt,i)=>{pt.name=PNAMES[i]; pt.color=PCOL[i]; pt.idx=i;});
@@ -626,13 +651,13 @@ function drawArrow(x1, y1, x2, y2, color, label, valueStr) {
 function drawForceArrows() {
   // Aerodynamic centre in canvas coords
   const acX = xLE + chord * 0.25 * Math.cos(alphaRad);
-  const acY = yMid - chord * 0.25 * Math.sin(alphaRad);
+  const acY = yMid + chord * 0.25 * Math.sin(alphaRad);
 
   // Scale: lift in canvas pixels. Cl=1 → ~65px. Drag scaled separately (Cd~0.01 → ~22px)
   const liftScale = 65;
   const dragScale = 2200;
-  const liftLen = curCl * liftScale;
-  const dragLen = Math.max(0.004, Math.abs(curCd)) * dragScale;
+  const liftLen = Math.min(acY-38, Math.max(acY-H+38,curCl*liftScale));
+  const dragLen = Math.min(W-acX-42, Math.abs(curCd)*dragScale);
 
   // Lift arrow: perpendicular to freestream = straight up in canvas (y decreases)
   const lx2 = acX;
@@ -641,18 +666,6 @@ function drawForceArrows() {
   // Drag arrow: parallel to freestream = rightward in canvas
   const dx2 = acX + dragLen;
   const dy2 = acY;
-
-  // Resultant vector (L + D components)
-  const rx2 = acX + dragLen;
-  const ry2 = acY - liftLen;
-
-  // Draw resultant faint first
-  ctx.save();
-  ctx.strokeStyle = 'rgba(200,200,200,0.18)';
-  ctx.lineWidth = 1;
-  ctx.setLineDash([3, 5]);
-  ctx.beginPath(); ctx.moveTo(acX, acY); ctx.lineTo(rx2, ry2); ctx.stroke();
-  ctx.restore();
 
   // Draw drag (orange)
   drawArrow(acX, acY, dx2, dy2, '#f09030', 'D', 'Cd=' + Math.abs(curCd).toFixed(4));
@@ -722,7 +735,7 @@ function drawBoundaryLayer() {
 
   function toC(nx, ny) {
     const px = nx*chord, py = -ny*chord;
-    return { x: xLE + px*ca - py*sa2, y: yMid - (px*sa2 + py*ca) };
+    return { x: xLE + px*ca - py*sa2, y: yMid + (px*sa2 + py*ca) };
   }
 
   const BL_SCALE = chord * 0.10;
@@ -877,9 +890,7 @@ function draw(){
   // Chord dashed
   ctx.save();ctx.strokeStyle='rgba(80,120,180,0.25)';ctx.lineWidth=.8;ctx.setLineDash([4,6]);
   ctx.beginPath();ctx.moveTo(xLE,yMid);ctx.lineTo(xTE,yTE);ctx.stroke();ctx.restore();
-  // Stagnation dot
-  ctx.save();ctx.fillStyle='#ff6040';
-  ctx.beginPath();ctx.arc(xLE+chord*.03*Math.cos(alphaRad),yMid-chord*.03*Math.sin(alphaRad),4,0,2*PI);ctx.fill();ctx.restore();
+
   // Boundary layer
   if (showBL) drawBoundaryLayer();
 
@@ -943,7 +954,7 @@ function cpToColor(Cp){
 }
 
 function pressureLabel(Cp){
-  if(Cp>0.4) return{text:'Stagnation',color:'#e85040'};
+  if(Cp>0.4) return{text:'High P',color:'#e85040'};
   if(Cp>0.1) return{text:'High P',color:'#e87030'};
   if(Cp>-0.3)return{text:'Nominal',color:'#7a9ab0'};
   if(Cp>-1.0)return{text:'Low P',color:'#30b0f8'};
@@ -1082,9 +1093,9 @@ function updateCharts(m,p,t,alpha,Re,Cl,Cd){
   const t_grid = Array.from({length:NT}, (_,i) => 6 + i*(18/(NT-1)));
   const z_ld = m_grid.map(mv =>
     t_grid.map(tv => {
-      const {cl:cl2,cd:cd2}=computeAero(alpha,mv,p,tv,Re*1e5);
+      const {cl:cl2,cd:cd2}=computeAero(alpha,mv,p||4,tv,Re*1e5);
       const ld2 = cl2 / cd2;
-      return isFinite(ld2) ? Math.max(0, Math.min(200, parseFloat(ld2.toFixed(1)))) : 0;
+      return isFinite(ld2) ? ld2 : null;
     })
   );
   const smoothScale = [
@@ -1097,10 +1108,10 @@ function updateCharts(m,p,t,alpha,Re,Cl,Cd){
   Plotly.react('c6', [
     { type:'heatmap', x:t_grid, y:m_grid, z:z_ld,
       colorscale: smoothScale,
-      zmin:0, zmax:200,
+      zauto:true,
       colorbar:{title:{text:'L/D',font:{color:'#8090b0',size:10}},
                 tickfont:{color:'#8090b0',size:9},thickness:12,len:0.75,x:1.005,
-                tickvals:[0,50,100,150,200]},
+                nticks:5},
       hovertemplate:'m=%{y:.1f}%  t=%{x:.1f}%<br>L/D = %{z:.1f}<extra></extra>'
     },
     { type:'scatter', x:[t], y:[m], mode:'markers', showlegend:false,
@@ -1112,8 +1123,8 @@ function updateCharts(m,p,t,alpha,Re,Cl,Cd){
   ], { ...LB, height:195,
     xaxis:{...LB.xaxis, title:'Thickness  t (%)', tickfont:{size:10}},
     yaxis:{...LB.yaxis, title:'Max camber  m (%)', tickfont:{size:10}},
-    title:{text:`L/D map  ·  α = ${alpha}°  ·  Re = ${Re.toFixed(1)}×10⁵  ·  p = ${p*10}% chord  —  ○ = current NACA ${m}${p}${String(t).padStart(2,'0')}`,
-           font:{color:'#5a7a9a',size:9.5}, x:0.01, xanchor:'left'},
+    title:{text:`L/D map  ·  α = ${alpha}°  ·  Re = ${Re.toFixed(1)}×10⁵  ·  map p=${(p||4)*10}%  ·  NACA ${m}${p}${String(t).padStart(2,'0')}`,
+           font:{color:LB.font.color,size:9.5}, x:0.01, xanchor:'left'},
     margin:{l:46,r:70,t:28,b:40}
   }, {displayModeBar:false});
 }
@@ -1137,7 +1148,7 @@ function setTheme(light){
   document.getElementById('canvasWrap').style.background=T.canvas;
   document.getElementById('flowCanvas').style.background=T.canvas;
   const m=+document.getElementById('sm').value;
-  const p=+document.getElementById('sp').value;
+  const p=m===0?0:+document.getElementById('sp').value;
   const t=+document.getElementById('st').value;
   const a=+document.getElementById('sa').value;
   const Re=+document.getElementById('sr').value;
@@ -1152,18 +1163,14 @@ function drawMiniAirfoil(m_pct,p_t,t_pct,alpha){
   if(!svg)return;
   const{upper,lower}=nacaCoords(m_pct,p_t,t_pct,60);
   const N=upper.length;
-  const upPath=upper.map((pt,i)=>`${i===0?'M':'L'}${pt.x.toFixed(3)},${(pt.y).toFixed(3)}`).join(' ');
-  const loPath=[...lower].reverse().map(pt=>`L${pt.x.toFixed(3)},${(pt.y).toFixed(3)}`).join(' ');
+  const upPath=upper.map((pt,i)=>`${i===0?'M':'L'}${pt.x.toFixed(3)},${(-pt.y).toFixed(3)}`).join(' ');
+  const loPath=[...lower].reverse().map(pt=>`L${pt.x.toFixed(3)},${(-pt.y).toFixed(3)}`).join(' ');
   const outline=upPath+' '+loPath+' Z';
-  function uPt(xc){const i=Math.round(xc*(N-1));return{x:upper[i].x,y:upper[i].y};}
-  function lPt(xc){const i=Math.round(xc*(N-1));return{x:lower[i].x,y:lower[i].y};}
-  const dots=[
-    {x:-0.38,y:0},{x:0.02,y:0},
-    uPt(0.10),uPt(0.30),uPt(0.55),uPt(0.80),
-    {x:1.0,y:0},
-    lPt(0.25),lPt(0.60),
-    {x:1.28,y:0}
-  ];
+  const dots=probePoints.map(pt=>{
+    const dx=(pt.x-xLE)/chord,dy=(pt.y-yMid)/chord;
+    return {x:dx*Math.cos(alphaRad)+dy*Math.sin(alphaRad),y:dy*Math.cos(alphaRad)-dx*Math.sin(alphaRad)};
+  });
+
   const chordCol=isLight?'#b0c8e0':'#1a2535';
   const arrowCol=isLight?'#6090b0':'#2a4a6a';
   const aFill   =isLight?'#c8ddf0':'#0d1520';
@@ -1185,15 +1192,34 @@ function drawMiniAirfoil(m_pct,p_t,t_pct,alpha){
   svg.innerHTML=s;
 }
 
+function resetDashboard(){
+  for(const id of ['sm','sp','st','sa','sr','sweepSpeed']){
+    const el=document.getElementById(id); el.value=el.defaultValue;
+  }
+  document.getElementById('sweepSpeedLabel').textContent='3×';
+  sweepDir=1;
+  if(!showBL) toggleBL();
+  if(!showVectors) toggleVectors();
+  if(sweepActive) toggleSweep(); else update();
+}
+
 function update(){
   const m=+document.getElementById('sm').value;
-  const p=+document.getElementById('sp').value;
+  const p=m===0?0:+document.getElementById('sp').value;
   const t=+document.getElementById('st').value;
   const a=+document.getElementById('sa').value;
   const Re=+document.getElementById('sr').value;
 
   document.getElementById('vm').textContent=m;
-  document.getElementById('vp').textContent=p*10;
+  const pos=document.getElementById('sp');
+  pos.disabled=m===0;
+  pos.nextElementSibling.textContent=m===0?'Symmetric':'p = '+p*10+'% chord';
+  pos.setAttribute('aria-valuetext',pos.nextElementSibling.textContent);
+  document.getElementById('sr').setAttribute('aria-valuetext',String(Re*1e5));
+  if(!sweepActive){
+    document.getElementById('sweepAlphaLive').textContent='';
+    document.getElementById('sweepFill').style.width='0%';
+  }
   document.getElementById('vt').textContent=t;
   document.getElementById('va').textContent=a.toFixed(1);
   document.getElementById('vr').textContent=Re.toFixed(1);
@@ -1213,11 +1239,12 @@ function update(){
     document.getElementById('mcd').textContent=Cd.toFixed(4);
     document.getElementById('mld').textContent=LD.toFixed(1);
     document.getElementById('ctitle').textContent=
-      `${MODEL_WEIGHTS?'NN':'Analytical'} · α=${a}° · Re=${Re.toFixed(1)}×10⁵ · Cl=${Cl.toFixed(3)} · ${a>stall?'⚠ STALLED':'Attached flow'}`;
+      `${MODEL_WEIGHTS?'NN':'Analytical'} · α=${a}° · Re=${Re.toFixed(1)}×10⁵ · Cl=${Cl.toFixed(3)} · ${a>stall?'Above estimated stall':'Below estimated stall'}`;
     document.querySelector('#mcl').parentElement.className='mb '+(Cl<0?'warn':'hi');
     document.querySelector('#mld').parentElement.className='mb '+(LD>20?'hi':LD>0?'mid':'warn');
     setDerived(m,p,t,a,Re,Cl);
     curCd = Cd;
+    drawMiniAirfoil(m,p,t,a);
     // Move the operating-point marker on the four live charts cheaply
     try {
       Plotly.restyle('c1',{x:[[a]],y:[[Cl]]},3);
@@ -1229,7 +1256,7 @@ function update(){
   }
 
   // ── Full update (slider interaction or sweep just stopped) ────────────────
-  const aswp=Array.from({length:101},(_,i)=>-10+i*.3);
+  const aswp=Array.from({length:121},(_,i)=>-10+i*.25);
   const _swAero=aswp.map(aa=>computeAero(aa,m,p,t,Re*1e5));
   const cls=_swAero.map(r=>r.cl);
   const cds=_swAero.map(r=>r.cd);
@@ -1241,11 +1268,12 @@ function update(){
   document.getElementById('mcd').textContent=Cd.toFixed(4);
   document.getElementById('mld').textContent=LD.toFixed(1);
   document.getElementById('mmld').textContent=ld_max.toFixed(1);
+  document.getElementById('mmld').nextElementSibling.textContent='at α = '+aswp[lds.indexOf(ld_max)].toFixed(2)+'°';
   document.getElementById('mst').textContent=stall.toFixed(1)+'°';
   document.getElementById('mclmax').textContent=cl_max.toFixed(3);
   document.getElementById('mnaca').textContent=naca;
   document.getElementById('ctitle').textContent=
-    `${MODEL_WEIGHTS?'NN':'Analytical'} · α=${a}° · Re=${Re.toFixed(1)}×10⁵ · Cl=${Cl.toFixed(3)} · ${a>stall?'⚠ STALLED':'Attached flow'}`;
+    `${MODEL_WEIGHTS?'NN':'Analytical'} · α=${a}° · Re=${Re.toFixed(1)}×10⁵ · Cl=${Cl.toFixed(3)} · ${a>stall?'Above estimated stall':'Below estimated stall'}`;
 
   document.querySelector('#mcl').parentElement.className='mb '+(Cl<0?'warn':'hi');
   document.querySelector('#mld').parentElement.className='mb '+(LD>20?'hi':LD>0?'mid':'warn');
@@ -1323,7 +1351,7 @@ document.getElementById('sweepSpeed').addEventListener('input', function() {
     if (source.id === 'external_reference_selected_2pi') {
       document.getElementById('nn-active-title').textContent = 'NN surrogate active';
       document.getElementById('nn-active-detail').textContent =
-        '— Cl/Cd/L/D use the externally selected 2π source model; synthetic metrics and the NASA reference comparison are documented separately.';
+        '— Lift and drag use a network trained on analytical data.';
     }
   }
 })();
@@ -1427,6 +1455,10 @@ probeUpdateTimer=setInterval(updateProbeTable, 1000);
     const cd_mae  = cd_errs.reduce((s,v)=>s+v,0) / cd_errs.length;
     const cd_max  = Math.max(...cd_errs);
     valRows.push({label:d.label, source:d.source, cl_mae, cl_max, cd_mae, cd_max, n:d.alpha.length});
+    if(sfx==='0012'){
+      const i=cd_errs.indexOf(cd_max);
+      document.getElementById('dragNote').textContent='Re = 6×10⁶ · Largest drag error at α = '+d.alpha[i]+'°: predicted Cd '+cd_nn[i].toFixed(4)+', reference '+d.Cd_exp[i].toFixed(4)+'. The model underpredicts drag at high angles in this comparison.';
+    }
   });
 
   const tbody = document.getElementById('valTbody');
